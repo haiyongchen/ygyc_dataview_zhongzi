@@ -194,7 +194,9 @@ export default defineConfig(({mode}) => {
         server: {
             host: '0.0.0.0',
             port: '8889',
-            open: true
+            open: true,
+            // 内网穿透域名，否则 Vite 会拦截 Host 头
+            allowedHosts: ['frp-mom.com']
         }
     }
 })

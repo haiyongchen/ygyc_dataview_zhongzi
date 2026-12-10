@@ -28,7 +28,7 @@ const authed = ref(false)
 const scaleRatio = ref(window.innerWidth / 1920)
 const showAiInsight = ref(false)
 const dashboardReady = ref(false)
-const entryMethod = ref('')  // 记录本次进入方式：'password' | 'logo-backdoor'
+const entryMethod = ref('')
 
 provide('authed', authed)
 
@@ -52,21 +52,6 @@ function fitScaleHeight() {
 
 let scaleResizeObserver = null
 
-let clickCount = 0
-let clickTimer = null
-
-function onLogoClick() {
-  clickCount++
-  clearTimeout(clickTimer)
-  if (clickCount >= 4) {
-    entryMethod.value = 'logo-backdoor'
-    authed.value = true
-    clickCount = 0
-    return
-  }
-  clickTimer = setTimeout(() => { clickCount = 0 }, 800)
-}
-
 function checkPassword() {
   if (password.value === PASS) {
     entryMethod.value = 'password'
@@ -79,8 +64,8 @@ function checkPassword() {
 }
 
 // 访问者 IP / 客户端上下文记录：
-// 登录成功后（包括密码 + logo 4 连击后门两条路径）触发，
-// 让 Vite dev middleware 拿到访问者真实 IP 并 append 到 src/assets/visitor_log_YYYY-MM-DD.csv。
+// 密码登录成功后触发，让 Vite dev middleware 拿到访问者真实 IP
+// 并 append 到 src/assets/visitor_log_YYYY-MM-DD.csv。
 async function recordVisit(entry) {
   try {
     // 1. 先问后端要 IP
@@ -97,7 +82,7 @@ async function recordVisit(entry) {
         path: window.location.pathname,
         ua: navigator.userAgent,
         referer: document.referrer,
-        entry,                                                // 'password' | 'logo-backdoor'
+        entry,
         screen: `${window.screen.width}x${window.screen.height}`,
         lang: navigator.language,
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -133,7 +118,7 @@ watch(authed, val => {
     dashboardReady.value = true
     bindActivity()
     nextTick(() => ScrollTrigger.refresh())
-    // 进入成功（密码 / logo 4 连击后门），向 Vite middleware 报告本次访问
+    // 密码登录成功后，向 Vite middleware 报告本次访问
     recordVisit(entryMethod.value || 'unknown')
   } else {
     unbindActivity()
@@ -164,7 +149,7 @@ onUnmounted(() => {
   <!-- 密码验证遮罩 -->
   <div v-if="!authed" class="auth-overlay">
     <div class="auth-box">
-      <div class="auth-logo" @click="onLogoClick">🌈</div>
+      <div class="auth-logo">🌈</div>
       <h1>阳光优采数据看板</h1>
       <p>请输入访问密码</p>
       <form @submit.prevent="checkPassword">
